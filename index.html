@@ -1,0 +1,1861 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ALERTA, ALERTA. HAY QUE SALVAR UNA VIDA | Escape Room SVB</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    /* Configuración base y animaciones personalizadas */
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #0f172a; /* slate-900 */
+      color: #f8fafc;
+    }
+
+    @keyframes pulse-emergency {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      50% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
+    }
+    .pulse-red {
+      animation: pulse-emergency 2s infinite;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .animate-shake {
+      animation: shake 0.4s ease-in-out;
+    }
+
+    @keyframes heartbeat {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.18); }
+    }
+    .metronome-beat {
+      animation: heartbeat 0.15s ease-in-out;
+    }
+
+    /* Estilos modernos para controles de respuesta */
+    .choice-pill {
+      transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .choice-pill:active {
+      transform: scale(0.97);
+    }
+
+    /* Scrollbar sutil */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #1e293b; }
+    ::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-red-500 selection:text-white">
+
+  <!-- Toast / Notificación flotante (sin usar alert()) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 pointer-events-none"></div>
+
+  <!-- Modal de mensaje / Pista / Éxito de estancia -->
+  <div id="modal-overlay" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div id="modal-box" class="bg-slate-800 border border-slate-600 rounded-2xl max-w-md w-full p-6 shadow-2xl animate-pop text-center">
+      <div id="modal-icon" class="w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center text-3xl bg-emerald-500/20 text-emerald-400">
+        ✓
+      </div>
+      <h3 id="modal-title" class="text-xl font-bold text-white mb-2">Título</h3>
+      <p id="modal-text" class="text-slate-300 text-sm mb-6 leading-relaxed">Mensaje</p>
+      <div id="modal-code-badge" class="hidden mb-6 py-3 px-5 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-300 font-black text-2xl tracking-widest">
+        CÓDIGO: 1
+      </div>
+      <button id="modal-btn" class="w-full py-3 px-4 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold transition shadow-lg">
+        Continuar
+      </button>
+    </div>
+  </div>
+
+  <!-- HEADER: Pasaporte de Emergencia Persistente -->
+  <header class="sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md border-b border-slate-700/80 shadow-xl">
+    <!-- Banner aviso Modo Docente -->
+    <div id="teacher-banner" class="hidden bg-amber-500 text-slate-950 text-xs font-extrabold px-4 py-1.5 text-center tracking-wide">
+      🎓 MODO DOCENTE ACTIVO: Todas las respuestas están resueltas automáticamente (Código DESA: 1-1-2).
+    </div>
+
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-col md:flex-row items-center justify-between gap-3">
+      <!-- Marca / Título -->
+      <div class="flex items-center gap-3 w-full md:w-auto justify-between md:justify-start">
+        <button onclick="navigateTo(0)" class="flex items-center gap-2.5 text-left group">
+          <div class="w-10 h-10 rounded-xl bg-red-600 flex items-center justify-center text-white font-black text-lg shadow-lg group-hover:bg-red-500 transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+          </div>
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-red-400 leading-none">Escape Room • TES</div>
+            <div class="text-sm sm:text-base font-extrabold text-white leading-tight">ALERTA, ALERTA. HAY QUE SALVAR UNA VIDA</div>
+          </div>
+        </button>
+
+        <!-- Botones rápidos móvil -->
+        <div class="flex md:hidden items-center gap-1.5">
+          <button id="teacher-btn-mobile" onclick="toggleTeacherMode()" title="Activar Modo Docente" class="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 text-xs font-bold">
+            🎓
+          </button>
+          <button onclick="confirmReset()" title="Reiniciar Escape Room" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-semibold">
+            ↺
+          </button>
+        </div>
+      </div>
+
+      <!-- Pasaporte de Emergencia (Dígitos + Progreso + Modo Docente) -->
+      <div class="flex items-center gap-2 sm:gap-3 w-full md:w-auto justify-between md:justify-end">
+        <!-- Dígitos secretos DESA -->
+        <div class="flex items-center gap-2 bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-1.5 shadow-inner">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 hidden sm:inline">Pasaporte DESA:</span>
+          <div class="flex items-center gap-1.5">
+            <span id="code-slot-1" class="w-7 h-8 rounded-md bg-slate-900 border border-slate-600 flex items-center justify-center font-black text-base text-slate-500">?</span>
+            <span class="text-slate-600 font-bold">-</span>
+            <span id="code-slot-2" class="w-7 h-8 rounded-md bg-slate-900 border border-slate-600 flex items-center justify-center font-black text-base text-slate-500">?</span>
+            <span class="text-slate-600 font-bold">-</span>
+            <span id="code-slot-3" class="w-7 h-8 rounded-md bg-slate-900 border border-slate-600 flex items-center justify-center font-black text-base text-slate-500">?</span>
+          </div>
+        </div>
+
+        <!-- Botón Modo Docente escritorio -->
+        <button id="teacher-btn" onclick="toggleTeacherMode()" class="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 text-xs font-bold transition">
+          <span>🎓</span> Modo Docente
+        </button>
+
+        <!-- Botón reiniciar escritorio -->
+        <button onclick="confirmReset()" class="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-semibold transition">
+          <span>↺</span> Reiniciar
+        </button>
+      </div>
+    </div>
+
+    <!-- Barra de navegación entre estancias (todas accesibles libremente) -->
+    <nav class="max-w-6xl mx-auto px-4 pb-3 overflow-x-auto">
+      <div class="flex items-center gap-2 min-w-max" id="nav-steps">
+        <!-- Se genera dinámicamente por JS -->
+      </div>
+    </nav>
+  </header>
+
+  <!-- CONTENEDOR PRINCIPAL -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 sm:py-8">
+
+    <!-- ========================================== -->
+    <!-- PANTALLA 0: INICIO / BRIEFING              -->
+    <!-- ========================================== -->
+    <section id="screen-0" class="animate-pop">
+      <div class="bg-slate-800/80 border border-slate-700 rounded-3xl overflow-hidden shadow-2xl">
+        <!-- Banner superior -->
+        <div class="bg-gradient-to-r from-red-700 via-red-600 to-rose-700 px-6 py-8 sm:px-10 sm:py-12 relative overflow-hidden">
+          <div class="relative z-10 max-w-3xl">
+            <div class="inline-flex items-center gap-2 bg-slate-950/30 backdrop-blur-sm border border-white/20 text-white text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full mb-4">
+              <span class="w-2 h-2 rounded-full bg-amber-300 animate-ping"></span>
+              Aviso Urgente • Centro Coordinador Valladolid • 19:00 h
+            </div>
+            <h1 class="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight mb-4">
+              ALERTA, ALERTA.<br/>HAY QUE SALVAR UNA VIDA
+            </h1>
+            <p class="text-red-50 text-base sm:text-lg leading-relaxed max-w-2xl">
+              “A las <strong>19:00h</strong> se recibe una alerta del Centro Coordinador de Emergencias de <strong>Valladolid</strong>. Un <strong>hombre de 35 años</strong> estaba realizando deporte en un gimnasio y ha sufrido un <strong>colapso súbito</strong>.”
+            </p>
+          </div>
+          <!-- Icono decorativo fondo -->
+          <svg class="absolute -right-10 -bottom-10 w-64 h-64 text-white/10 pointer-events-none" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+        </div>
+
+        <!-- Cuerpo Briefing -->
+        <div class="p-6 sm:p-10 space-y-8">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-slate-900/70 border border-slate-700 rounded-2xl p-5">
+              <div class="text-2xl mb-2">🛡️</div>
+              <h3 class="font-bold text-white mb-1">5 Estancias de Acceso Libre</h3>
+              <p class="text-sm text-slate-400">Navega libremente por las 5 estancias de Soporte Vital Básico y justifica tus decisiones en equipo.</p>
+            </div>
+            <div class="bg-slate-900/70 border border-slate-700 rounded-2xl p-5">
+              <div class="text-2xl mb-2">🔐</div>
+              <h3 class="font-bold text-white mb-1">Pasaporte de Emergencia</h3>
+              <p class="text-sm text-slate-400">Al completar las estancias 1, 2 y 3 obtendrás los <strong>3 dígitos secretos</strong> para abrir la caja del DESA.</p>
+            </div>
+            <div class="bg-slate-900/70 border border-slate-700 rounded-2xl p-5">
+              <div class="text-2xl mb-2">⚡</div>
+              <h3 class="font-bold text-white mb-1">Salva al Paciente</h3>
+              <p class="text-sm text-slate-400">Demuestra tu dominio en valoración, cadena de supervivencia, RCP, uso del DESA e imprevistos.</p>
+            </div>
+          </div>
+
+          <!-- Lista de misiones -->
+          <div class="bg-slate-900/40 border border-slate-700/60 rounded-2xl p-5">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Misiones del Escape Room</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-sm">
+              <button onclick="navigateTo(1)" class="flex items-center gap-2 text-slate-200 hover:text-white transition text-left"><span class="w-6 h-6 rounded-full bg-red-600/30 text-red-400 flex items-center justify-center font-bold text-xs">1</span> Valoración</button>
+              <button onclick="navigateTo(2)" class="flex items-center gap-2 text-slate-200 hover:text-white transition text-left"><span class="w-6 h-6 rounded-full bg-red-600/30 text-red-400 flex items-center justify-center font-bold text-xs">2</span> Cadena supervivencia</button>
+              <button onclick="navigateTo(3)" class="flex items-center gap-2 text-slate-200 hover:text-white transition text-left"><span class="w-6 h-6 rounded-full bg-red-600/30 text-red-400 flex items-center justify-center font-bold text-xs">3</span> RCP de calidad</button>
+              <button onclick="navigateTo(4)" class="flex items-center gap-2 text-slate-200 hover:text-white transition text-left"><span class="w-6 h-6 rounded-full bg-red-600/30 text-red-400 flex items-center justify-center font-bold text-xs">4</span> La descarga (DESA)</button>
+              <button onclick="navigateTo(5)" class="flex items-center gap-2 text-slate-200 hover:text-white transition text-left"><span class="w-6 h-6 rounded-full bg-red-600/30 text-red-400 flex items-center justify-center font-bold text-xs">5</span> Escena final</button>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
+            <p class="text-xs text-slate-400">Tiempo estimado: 20–30 minutos • Modo equipo / individual</p>
+            <div class="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+              <button onclick="toggleTeacherMode()" class="w-full sm:w-auto px-5 py-4 rounded-2xl bg-slate-700 hover:bg-slate-600 text-amber-300 border border-amber-500/40 font-bold text-sm transition flex items-center justify-center gap-2">
+                🎓 Ver Solucionario (Docente)
+              </button>
+              <button onclick="navigateTo(1)" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-lg shadow-xl pulse-red transition flex items-center justify-center gap-2">
+                Iniciar Estancia 1: Valoración
+                <span>→</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- ESTANCIA 1: VALORACIÓN                     -->
+    <!-- ========================================== -->
+    <section id="screen-1" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-700 pb-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-red-400">Estancia 1 de 5 • Código a obtener: 1er dígito</span>
+          <h2 class="text-2xl sm:text-3xl font-black text-white">Valoración de la Escena y del Paciente</h2>
+        </div>
+        <button onclick="showHint(1)" class="self-start sm:self-auto px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-xs font-bold transition">
+          💡 Ver pista
+        </button>
+      </div>
+
+      <!-- Contexto de Situación (NUEVO) -->
+      <div class="bg-blue-950/60 border border-blue-500/50 rounded-2xl p-5 shadow-lg flex items-start gap-4">
+        <div class="w-10 h-10 rounded-xl bg-blue-500/20 border border-blue-400/40 flex items-center justify-center text-xl shrink-0">
+          📋
+        </div>
+        <div>
+          <div class="text-xs font-extrabold uppercase tracking-wider text-blue-300 mb-1">Contexto de la situación</div>
+          <p class="text-sm sm:text-base text-slate-100 leading-relaxed">
+            <strong>Situación:</strong> El equipo llega a la escena y observa al hombre (maniquí) tumbado en el suelo. La gente de alrededor refiere que estaba realizando un ejercicio y se ha desplomado y no responde. Alrededor del maniquí hay diferentes objetos en el suelo.
+          </p>
+        </div>
+      </div>
+
+      <!-- Prueba 1A -->
+      <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5 sm:p-6 shadow-xl space-y-5">
+        <div>
+          <h3 class="text-lg font-bold text-white mb-1">Prueba 1A · Clasifica los elementos de la escena</h3>
+          <p class="text-sm text-slate-400 mb-4">Pulsa la etiqueta correspondiente para cada elemento del gimnasio:</p>
+          <div id="r1a-container" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+        </div>
+
+        <!-- Pregunta con cuadro de texto al final de 1A (NUEVO) -->
+        <div class="bg-slate-900/80 border border-slate-600/80 rounded-2xl p-4 sm:p-5">
+          <label for="r1a-justification" class="block text-sm font-bold text-amber-300 mb-2">
+            ✍️ Justificación y mejora de la seguridad de la escena:
+          </label>
+          <p class="text-xs sm:text-sm text-slate-300 mb-3">
+            Deberán justificar su respuesta y explicar qué realizarían para mejorar la seguridad de la escena antes de acercarse.
+          </p>
+          <textarea id="r1a-justification" rows="4" placeholder="Escribe aquí la justificación del equipo y las medidas para asegurar la escena antes de acercarse..." class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-600 text-slate-100 text-sm focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 transition resize-y"></textarea>
+        </div>
+      </div>
+
+      <!-- Prueba 1B -->
+      <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5 sm:p-6 shadow-xl">
+        <h3 class="text-lg font-bold text-white mb-1">Prueba 1B · Identifica la parada cardiorrespiratoria (PCR)</h3>
+        <p class="text-sm text-slate-400 mb-4">Selecciona <strong>las 2 tarjetas</strong> que son compatibles con una parada cardiorrespiratoria y argumenta tu respuesta:</p>
+        <div id="r1b-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      </div>
+
+      <!-- Prueba 1C -->
+      <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5 sm:p-6 shadow-xl">
+        <h3 class="text-lg font-bold text-white mb-1">Prueba 1C · Ordena la secuencia de actuación inicial</h3>
+        <p class="text-sm text-slate-400 mb-4">Usa los controles <strong>▲ / ▼</strong> para colocar los 6 pasos en el orden correcto:</p>
+        <div id="r1c-container" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Prueba 1D (NUEVO) -->
+      <div class="bg-slate-800/90 border border-indigo-500/50 rounded-2xl p-5 sm:p-6 shadow-xl">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-300">Prueba Práctica Presencial</span>
+            <h3 class="text-lg font-bold text-white">Prueba 1D · Simulación de valoración inicial</h3>
+          </div>
+          <span id="r1d-badge" class="self-start sm:self-auto px-3 py-1 rounded-full text-xs font-bold bg-slate-900 text-slate-400 border border-slate-700">Pendiente</span>
+        </div>
+        <p class="text-sm sm:text-base text-slate-200 bg-slate-900/70 border border-slate-700 rounded-xl p-4 mb-4 leading-relaxed">
+          “El equipo deberá realizar una simulación de valoración inicial del paciente (Pregunte lo necesario al profesor para llevar a cabo la valoración)”
+        </p>
+        <button id="r1d-toggle-btn" onclick="toggleR1D()" class="choice-pill w-full sm:w-auto px-5 py-3 rounded-xl bg-slate-900 hover:bg-indigo-600/30 border border-indigo-400/50 text-indigo-200 font-bold text-sm flex items-center justify-center gap-2.5">
+          <span id="r1d-check-icon" class="w-5 h-5 rounded-md border border-indigo-400 flex items-center justify-center text-xs font-black"></span>
+          Marcar simulación como realizada y validada por el profesor
+        </button>
+      </div>
+
+      <!-- Pregunta final Estancia 1 -->
+      <div class="bg-slate-900 border border-red-500/40 rounded-2xl p-5 sm:p-6 shadow-xl">
+        <h3 class="text-lg font-bold text-red-400 mb-1">🔑 Pregunta final · Desbloquea el 1er dígito</h3>
+        <p class="text-sm text-slate-300 mb-4">¿Cuáles son los <strong>dos signos fundamentales</strong> para sospechar de una parada cardiorrespiratoria?</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="r1q-container"></div>
+      </div>
+
+      <div class="flex justify-end">
+        <button onclick="checkRoom1()" class="px-8 py-3.5 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-extrabold shadow-lg transition">
+          Comprobar Estancia 1 ✓
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- ESTANCIA 2: CADENA DE SUPERVIVENCIA        -->
+    <!-- ========================================== -->
+    <section id="screen-2" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-700 pb-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-red-400">Estancia 2 de 5 • Código a obtener: 2º dígito</span>
+          <h2 class="text-2xl sm:text-3xl font-black text-white">Cadena de Supervivencia y Llamada al 112</h2>
+        </div>
+        <button onclick="showHint(2)" class="self-start sm:self-auto px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-xs font-bold transition">
+          💡 Ver pista
+        </button>
+      </div>
+
+      <!-- Texto informativo inicio Estancia 2 (NUEVO) -->
+      <div class="bg-amber-500/15 border border-amber-400/50 rounded-2xl p-5 shadow-lg flex items-start gap-4">
+        <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-xl shrink-0">
+          📵
+        </div>
+        <div>
+          <div class="text-xs font-extrabold uppercase tracking-wider text-amber-300 mb-1">Aviso de Emergencia</div>
+          <p class="text-sm sm:text-base text-amber-100 leading-relaxed font-medium">
+            Debéis llamar a los servicios de emergencia pero el teléfono está bloqueado. Superad la primera prueba para desbloquearlo.
+          </p>
+        </div>
+      </div>
+
+      <!-- Prueba 2A -->
+      <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5 sm:p-6 shadow-xl">
+        <h3 class="text-lg font-bold text-white mb-1">Prueba 2A · Ordena los 5 eslabones de la cadena de supervivencia</h3>
+        <p class="text-sm text-slate-400 mb-4">Usa los controles <strong>▲ / ▼</strong> para desbloquear el teléfono de emergencias:</p>
+        <div id="r2a-container" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Prueba 2B (SUSTITUIDA) -->
+      <div class="bg-slate-800/90 border border-emerald-500/40 rounded-2xl p-5 sm:p-6 shadow-xl">
+        <div class="flex flex-col md:flex-row gap-6 items-center">
+          <!-- Simulador visual de teléfono -->
+          <div class="w-full md:w-56 shrink-0 bg-slate-950 border-4 border-slate-700 rounded-3xl p-4 shadow-2xl text-center">
+            <div class="w-16 h-1.5 bg-slate-700 rounded-full mx-auto mb-3"></div>
+            <div class="text-xs font-bold text-emerald-400 uppercase tracking-widest mb-1">Simulacro 112</div>
+            <div class="text-4xl font-black text-white tracking-wider mb-1">112</div>
+            <div class="text-[11px] text-slate-400 mb-3">Centro Coordinador<br/>Castilla y León</div>
+            <div class="w-12 h-12 mx-auto rounded-full bg-emerald-600/20 border border-emerald-500/50 flex items-center justify-center text-xl animate-pulse">
+              📞
+            </div>
+          </div>
+          <!-- Nueva actividad 2B -->
+          <div class="flex-1 w-full space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Prueba Práctica Individual</span>
+                <h3 class="text-lg font-bold text-white">Prueba 2B · Llamada ficticia al 112</h3>
+              </div>
+              <span id="r2b-badge" class="self-start sm:self-auto px-3 py-1 rounded-full text-xs font-bold bg-slate-900 text-slate-400 border border-slate-700">Pendiente</span>
+            </div>
+            <p class="text-sm sm:text-base text-slate-100 bg-slate-900/70 border border-slate-700 rounded-xl p-4 leading-relaxed font-medium">
+              “Todos los alumnos del equipo deberán llamar al 112 de forma ficticia individualmente”
+            </p>
+            <button id="r2b-toggle-btn" onclick="toggleR2BCompleted()" class="choice-pill w-full sm:w-auto px-5 py-3 rounded-xl bg-slate-900 hover:bg-emerald-600/30 border border-emerald-400/50 text-emerald-200 font-bold text-sm flex items-center justify-center gap-2.5">
+              <span id="r2b-check-icon" class="w-5 h-5 rounded-md border border-emerald-400 flex items-center justify-center text-xs font-black"></span>
+              Confirmar que todos los alumnos han realizado la llamada ficticia al 112
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Prueba 2C -->
+      <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5 sm:p-6 shadow-xl">
+        <h3 class="text-lg font-bold text-white mb-1">Prueba 2C · ¿Verdadero o Falso?</h3>
+        <p class="text-sm text-slate-400 mb-4">Selecciona la opción correcta en cada interruptor y argumenta tu respuesta para cada caso  :</p>
+        <div id="r2c-container" class="space-y-3"></div>
+      </div>
+
+      <!-- Pregunta final Estancia 2 -->
+      <div class="bg-slate-900 border border-red-500/40 rounded-2xl p-5 sm:p-6 shadow-xl">
+        <h3 class="text-lg font-bold text-red-400 mb-1">🔑 Pregunta final · Desbloquea el 2º dígito</h3>
+        <p class="text-sm text-slate-300 mb-3">¿Cuál es el número único europeo de emergencias al que debemos llamar?</p>
+        <input id="r2q-input" type="text" maxlength="5" class="w-full sm:w-48 px-4 py-3 rounded-xl bg-slate-800 border border-slate-600 text-white font-bold text-lg tracking-widest focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/30 transition" />
+      </div>
+
+      <div class="flex justify-end">
+        <button onclick="checkRoom2()" class="px-8 py-3.5 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-extrabold shadow-lg transition">
+          Comprobar Estancia 2 ✓
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- ESTANCIA 3: REANIMACIÓN CARDIOPULMONAR     -->
+    <!-- ========================================== -->
+    <section id="screen-3" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-700 pb-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-red-400">Estancia 3 de 5 • Código a obtener: 3er dígito</span>
+          <h2 class="text-2xl sm:text-3xl font-black text-white">Reanimación Cardiopulmonar (RCP) de Calidad</h2>
+        </div>
+        <button onclick="showHint(3)" class="self-start sm:self-auto px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-xs font-bold transition">
+          💡 Ver pista
+        </button>
+      </div>
+
+      <!-- Metrónomo RCP opcional -->
+      <div class="bg-gradient-to-r from-slate-800 to-slate-900 border border-emerald-500/40 rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
+        <div class="flex items-center gap-4">
+          <div id="metronome-visual" class="w-14 h-14 rounded-2xl bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center text-3xl">
+            ❤️
+          </div>
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-emerald-400">Herramienta de práctica</div>
+            <h3 class="text-base font-bold text-white">Metrónomo de RCP (110 ppm)</h3>
+            <p class="text-xs text-slate-400">Úsalo para practicar el ritmo ideal (100–120 compresiones/min) y el relevo rápido.</p>
+          </div>
+        </div>
+        <button id="metronome-btn" onclick="toggleMetronome()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition shadow-lg">
+          ▶ Iniciar metrónomo
+        </button>
+      </div>
+
+      <!-- Prueba Previa a 3A: Identificación de partes del tórax (NUEVO) -->
+      <div class="bg-slate-800/90 border border-sky-500/40 rounded-2xl p-5 sm:p-6 shadow-xl">
+        <h3 class="text-lg font-bold text-white mb-1">Prueba 3A · Identifica las partes del tórax</h3>
+        <p class="text-sm text-slate-400 mb-5">Observa los números marcados en la imagen del tórax y selecciona la palabra correspondiente para cada parte en el listado de la derecha:</p>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-center">
+          <!-- Ilustración SVG del Tórax Humano -->
+          <div class="bg-slate-950/80 border border-slate-700 rounded-2xl p-4 flex flex-col items-center justify-center">
+            <svg viewBox="0 0 320 340" class="w-full max-w-[300px] h-auto" aria-label="Esquema del tórax humano con marcadores numerados">
+              <!-- Contorno del torso -->
+              <path d="M90 35 C75 45, 35 65, 25 110 L40 280 C45 305, 65 320, 80 320 L240 320 C255 320, 275 305, 280 280 L295 110 C285 65, 245 45, 230 35 L195 25 L160 32 L125 25 Z" fill="#1e293b" stroke="#475569" stroke-width="2.5"/>
+              <!-- Cuello -->
+              <path d="M125 25 L125 10 L195 10 L195 25" fill="#1e293b" stroke="#475569" stroke-width="2.5"/>
+
+              <!-- Clavículas (1) -->
+              <path d="M150 62 Q110 52 65 72" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/>
+              <path d="M170 62 Q210 52 255 72" fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/>
+
+              <!-- Costillas / Parrilla costal (2) -->
+              <g fill="none" stroke="#64748b" stroke-width="5" stroke-linecap="round">
+                <path d="M148 90 Q95 95 75 125"/>
+                <path d="M172 90 Q225 95 245 125"/>
+                <path d="M148 122 Q88 128 70 165"/>
+                <path d="M172 122 Q232 128 250 165"/>
+                <path d="M148 156 Q90 165 74 205"/>
+                <path d="M172 156 Q230 165 246 205"/>
+                <path d="M148 190 Q100 202 88 240"/>
+                <path d="M172 190 Q220 202 232 240"/>
+                <path d="M152 222 Q115 238 102 268"/>
+                <path d="M168 222 Q205 238 218 268"/>
+              </g>
+
+              <!-- Esternón (3) -->
+              <path d="M146 65 L174 65 L170 218 L150 218 Z" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
+
+              <!-- Punto de compresión / Mitad inferior del esternón (4) -->
+              <circle cx="160" cy="182" r="22" fill="#ef4444" fill-opacity="0.3" stroke="#ef4444" stroke-width="2.5" stroke-dasharray="4 3"/>
+              <circle cx="160" cy="182" r="6" fill="#ef4444"/>
+
+              <!-- Apéndice xifoides (5) -->
+              <path d="M153 218 L167 218 L160 245 Z" fill="#f59e0b" stroke="#78350f" stroke-width="1.5"/>
+
+              <!-- Marcadores numerados -->
+              <!-- 1: Clavícula -->
+              <line x1="100" y1="60" x2="65" y2="38" stroke="#38bdf8" stroke-width="1.5"/>
+              <circle cx="65" cy="38" r="13" fill="#0ea5e9" stroke="#e0f2fe" stroke-width="2"/>
+              <text x="65" y="43" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="900">1</text>
+
+              <!-- 2: Costillas -->
+              <line x1="88" y1="150" x2="45" y2="150" stroke="#38bdf8" stroke-width="1.5"/>
+              <circle cx="45" cy="150" r="13" fill="#0ea5e9" stroke="#e0f2fe" stroke-width="2"/>
+              <text x="45" y="155" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="900">2</text>
+
+              <!-- 3: Esternón -->
+              <line x1="168" y1="108" x2="258" y2="108" stroke="#38bdf8" stroke-width="1.5"/>
+              <circle cx="258" cy="108" r="13" fill="#0ea5e9" stroke="#e0f2fe" stroke-width="2"/>
+              <text x="258" y="113" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="900">3</text>
+
+              <!-- 4: Punto de compresión -->
+              <line x1="182" y1="182" x2="258" y2="182" stroke="#ef4444" stroke-width="1.5"/>
+              <circle cx="258" cy="182" r="13" fill="#ef4444" stroke="#fee2e2" stroke-width="2"/>
+              <text x="258" y="187" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="900">4</text>
+
+              <!-- 5: Apéndice xifoides -->
+              <line x1="166" y1="234" x2="258" y2="256" stroke="#f59e0b" stroke-width="1.5"/>
+              <circle cx="258" cy="256" r="13" fill="#f59e0b" stroke="#fef3c7" stroke-width="2"/>
+              <text x="258" y="261" text-anchor="middle" fill="#0f172a" font-size="13" font-weight="900">5</text>
+            </svg>
+            <p class="text-[11px] text-slate-400 mt-2">Esquema anatómico anterior del tórax</p>
+          </div>
+
+          <!-- Banco de palabras e inputs desplegables -->
+          <div class="space-y-4">
+            <div class="bg-slate-900/70 border border-slate-700 rounded-xl p-3.5">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-sky-400 mb-2">Palabras disponibles:</div>
+              <div class="flex flex-wrap gap-1.5">
+                <span class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-xs text-slate-200 font-semibold">Clavícula</span>
+                <span class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-xs text-slate-200 font-semibold">Costillas / Parrilla costal</span>
+                <span class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-xs text-slate-200 font-semibold">Esternón</span>
+                <span class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-xs text-slate-200 font-semibold">Punto de compresión (RCP)</span>
+                <span class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-xs text-slate-200 font-semibold">Apéndice xifoides</span>
+              </div>
+            </div>
+
+            <div id="r3-thorax-container" class="space-y-2.5"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Prueba 3A -->
+      <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5 sm:p-6 shadow-xl">
+        <h3 class="text-lg font-bold text-white mb-1">Prueba 3B · Parámetros de calidad de la RCP</h3>
+        <p class="text-sm text-slate-400 mb-4">Toca la respuesta correcta para cada parámetro:</p>
+        <div id="r3a-container" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+      </div>
+
+      <!-- Prueba 3B -->
+      <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5 sm:p-6 shadow-xl">
+        <h3 class="text-lg font-bold text-white mb-1">Prueba 3C · Detección de errores en la RCP</h3>
+        <p class="text-sm text-slate-400 mb-4">Observa las imágenes de RCP e indica si está <strong>bien realizada</strong> o <strong>mal realizada</strong>. En caso negativo, deberán argumentar el por qué:</p>
+        <div id="r3b-container" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+      </div>
+
+      <!-- Prueba 3D: Pregunta final Estancia 3 (mismo estilo que Estancia 1 y 2) -->
+      <div class="bg-slate-900 border border-red-500/40 rounded-2xl p-5 sm:p-6 shadow-xl">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+          <h3 class="text-lg font-bold text-red-400">🔑 Pregunta final · Desbloquea el 3er dígito</h3>
+          <span id="r3d-badge" class="self-start sm:self-auto px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-400 border border-slate-700">Pendiente</span>
+        </div>
+        <p class="text-sm text-slate-300 mb-4 leading-relaxed">
+          <strong>Prueba 3D:</strong> “Todos los alumnos deberán realizar una rcp correcta usando el maniquí. Posteriormente deberán hacer el cambio de relevo de tal manera que las interrupciones sean mínimas.”
+        </p>
+        <button id="r3d-toggle-btn" onclick="toggleR3D()" class="choice-pill w-full sm:w-auto px-5 py-3 rounded-xl bg-slate-800 hover:bg-red-600/20 border border-red-400/50 text-red-200 font-bold text-sm flex items-center justify-center gap-2.5">
+          <span id="r3d-check-icon" class="w-5 h-5 rounded-md border border-red-400 flex items-center justify-center text-xs font-black"></span>
+          Confirmar que todos los alumnos han realizado una RCP correcta en el maniquí
+        </button>
+      </div>
+
+      <div class="flex justify-end">
+        <button onclick="checkRoom3()" class="px-8 py-3.5 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-extrabold shadow-lg transition">
+          Comprobar Estancia 3 ✓
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- ESTANCIA 4: LA DESCARGA DE LA VIDA (DESA)  -->
+    <!-- ========================================== -->
+    <section id="screen-4" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-700 pb-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-red-400">Estancia 4 de 5 • Uso del Desfibrilador</span>
+          <h2 class="text-2xl sm:text-3xl font-black text-white">La Descarga de la Vida (DESA)</h2>
+        </div>
+        <button onclick="showHint(4)" class="self-start sm:self-auto px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-xs font-bold transition">
+          💡 Ver pista
+        </button>
+      </div>
+
+      <!-- Candado digital del DESA -->
+      <div id="desa-lock-screen" class="bg-slate-800 border-2 border-amber-500/50 rounded-3xl p-6 sm:p-10 text-center max-w-md mx-auto shadow-2xl">
+        <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-amber-500/20 border border-amber-400/50 flex items-center justify-center text-3xl">
+          🔒
+        </div>
+        <h3 class="text-xl font-black text-white mb-2">Caja del DESA Bloqueada</h3>
+        <p class="text-sm text-slate-300 mb-6">Introduce el código de 3 dígitos obtenido en tu <strong>Pasaporte de Emergencia</strong> (Estancias 1, 2 y 3).</p>
+        <input id="desa-code-input" type="text" maxlength="3" placeholder="• • •" class="w-40 mx-auto text-center text-3xl font-black tracking-[0.5em] px-4 py-3 rounded-xl bg-slate-950 border border-slate-600 text-amber-400 focus:outline-none focus:border-amber-400 mb-4" />
+        <br/>
+        <button onclick="unlockDesa()" class="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black transition shadow-lg">
+          Desbloquear DESA 🔓
+        </button>
+      </div>
+
+      <!-- Contenido real Estancia 4 (desbloqueado) -->
+      <div id="desa-content" class="hidden space-y-6">
+        <!-- Prueba 4A -->
+        <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5 sm:p-6 shadow-xl">
+          <h3 class="text-lg font-bold text-white mb-1">Prueba 4A · Partes del DESA</h3>
+          <p class="text-sm text-slate-400 mb-4">Selecciona la función correspondiente para cada componente:</p>
+          <div id="r4a-container" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+        </div>
+
+        <!-- Prueba 4B -->
+        <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5 sm:p-6 shadow-xl">
+          <h3 class="text-lg font-bold text-white mb-1">Prueba 4B · Casos especiales para colocar electrodos</h3>
+          <p class="text-sm text-slate-400 mb-4">Pulsa la actuación adecuada para cada situación especial:</p>
+          <div id="r4b-container" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+        </div>
+
+        <!-- Prueba 4C -->
+        <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5 sm:p-6 shadow-xl">
+          <h3 class="text-lg font-bold text-white mb-1">Prueba 4C · Clasificación de ritmos cardíacos</h3>
+          <p class="text-sm text-slate-400 mb-4">Indica con un toque si cada ritmo es <strong>Desfibrilable</strong> o <strong>No desfibrilable</strong>:</p>
+          <div id="r4c-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+        </div>
+
+        <!-- Prueba 4D -->
+        <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5 sm:p-6 shadow-xl">
+          <h3 class="text-lg font-bold text-white mb-1">Prueba 4D · Ordena los mensajes de voz / pasos del DESA</h3>
+          <p class="text-sm text-slate-400 mb-4">Usa los controles <strong>▲ / ▼</strong> para ordenar la secuencia del dispositivo:</p>
+          <div id="r4d-container" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Prueba 4E (NUEVO) -->
+        <div class="bg-slate-800/90 border border-amber-500/50 rounded-2xl p-5 sm:p-6 shadow-xl">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Prueba Práctica Individual</span>
+              <h3 class="text-lg font-bold text-white">Prueba 4E · Simulación del uso del DESA</h3>
+            </div>
+            <span id="r4e-badge" class="self-start sm:self-auto px-3 py-1 rounded-full text-xs font-bold bg-slate-900 text-slate-400 border border-slate-700">Pendiente</span>
+          </div>
+          <p class="text-sm sm:text-base text-slate-100 bg-slate-900/70 border border-slate-700 rounded-xl p-4 mb-4 leading-relaxed font-medium">
+            “Los alumnos deberán hacer una simulación del uso del DESA de manera individual.”
+          </p>
+          <button id="r4e-toggle-btn" onclick="toggleR4E()" class="choice-pill w-full sm:w-auto px-5 py-3 rounded-xl bg-slate-900 hover:bg-amber-500/20 border border-amber-400/50 text-amber-200 font-bold text-sm flex items-center justify-center gap-2.5">
+            <span id="r4e-check-icon" class="w-5 h-5 rounded-md border border-amber-400 flex items-center justify-center text-xs font-black"></span>
+            Confirmar que todos los alumnos han realizado la simulación del DESA de manera individual
+          </button>
+        </div>
+
+        <div class="flex justify-end">
+          <button onclick="checkRoom4()" class="px-8 py-3.5 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-extrabold shadow-lg transition">
+            Comprobar Estancia 4 ✓
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- ESTANCIA 5: ESCENA FINAL (IMPREVISTOS)     -->
+    <!-- ========================================== -->
+    <section id="screen-5" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-700 pb-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-red-400">Estancia 5 de 5 • Simulación Final</span>
+          <h2 class="text-2xl sm:text-3xl font-black text-white">Escena Final: Gestión de Imprevistos</h2>
+        </div>
+        <div id="r5-progress" class="text-xs font-bold bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-xl text-emerald-400">
+          Resueltos: 0 / 6
+        </div>
+      </div>
+
+      <!-- Contexto informativo Estancia 5 -->
+      <div class="bg-blue-950/60 border border-blue-500/50 rounded-2xl p-5 shadow-lg flex items-start gap-4">
+        <div class="w-10 h-10 rounded-xl bg-blue-500/20 border border-blue-400/40 flex items-center justify-center text-xl shrink-0">
+          📋
+        </div>
+        <div>
+          <div class="text-xs font-extrabold uppercase tracking-wider text-blue-300 mb-1">Contexto de la simulación</div>
+          <p class="text-sm sm:text-base text-slate-100 leading-relaxed">
+            Los alumnos por equipos deberán representar una escena completa de reanimación cardiopulmonar y atención sanitaria. Se repartirán las funciones entre todos los miembros.
+          </p>
+        </div>
+      </div>
+
+      <p class="text-sm text-slate-300">
+        Durante la reanimación completa del paciente en el gimnasio, el docente lanza <strong>6 imprevistos críticos</strong>. Elige la actuación esperada en cada uno para salvar la vida del paciente:
+      </p>
+
+      <div id="r5-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+      <div class="flex justify-end">
+        <button onclick="checkRoom5()" class="px-8 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold shadow-lg transition">
+          Finalizar y Salvar al Paciente ❤️
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- PANTALLA FINAL: VICTORIA                   -->
+    <!-- ========================================== -->
+    <section id="screen-6" class="hidden animate-pop">
+      <div class="bg-gradient-to-br from-emerald-900/90 via-slate-900 to-slate-900 border-2 border-emerald-500/60 rounded-3xl p-8 sm:p-12 text-center shadow-2xl">
+        <div class="w-24 h-24 mx-auto mb-6 rounded-full bg-emerald-500/20 border-2 border-emerald-400 flex items-center justify-center text-5xl shadow-lg animate-bounce">
+          🏆
+        </div>
+        <div class="inline-block px-4 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold uppercase tracking-widest mb-3">
+          Misión Completada con Éxito
+        </div>
+        <h2 class="text-3xl sm:text-5xl font-black text-white mb-4">
+          ¡Vida salvada!
+        </h2>
+        <p class="text-slate-300 text-base sm:text-lg max-w-2xl mx-auto mb-8 leading-relaxed">
+          Has completado el Escape Room de Soporte Vital Básico <strong>“ALERTA, ALERTA. HAY QUE SALVAR UNA VIDA”</strong>. El paciente de 35 años en Valladolid ha recibido RCP precoz, desfibrilación temprana y ha sido transferido al equipo de soporte vital avanzado.
+        </p>
+
+        <div class="inline-flex items-center gap-3 bg-slate-950/70 border border-slate-700 rounded-2xl px-6 py-4 mb-8">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Código DESA utilizado:</span>
+          <span class="text-2xl font-black text-amber-400 tracking-widest">1 - 1 - 2</span>
+        </div>
+
+        <br/>
+        <button onclick="resetAll()" class="px-8 py-4 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-base shadow-xl transition">
+          ↺ Reiniciar experiencia
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-slate-800 py-4 px-4 text-center text-xs text-slate-500">
+    Escape Room Educativo • Técnico en Emergencias Sanitarias (SVB) • Caso simulado Valladolid
+  </footer>
+
+  <!-- ========================================== -->
+  <!-- JAVASCRIPT: LÓGICA DEL ESCAPE ROOM         -->
+  <!-- ========================================== -->
+  <script>
+    // Estado global del juego (todas las estancias desbloqueadas por defecto para alumno y docente)
+    const state = {
+      teacherMode: false,
+      currentScreen: 0,
+      unlockedRooms: [true, true, true, true, true, true],
+      completedRooms: { 1: false, 2: false, 3: false, 4: false, 5: false },
+      codes: { 1: null, 2: null, 3: null },
+      desaUnlocked: false,
+      metronomeInterval: null,
+      audioCtx: null,
+      // Selecciones modernas
+      r1aSelected: {},
+      r1bSelected: new Set(),
+      r1dCompleted: false,
+      r1qSelected: null,
+      r2bCompleted: false,
+      r2cSelected: {},
+      r3ThoraxSelected: {},
+      r3aSelected: {},
+      r3bReviewed: new Set(),
+      r3bVerdicts: {},
+      r3bReasons: {},
+      r3dCompleted: false,
+      r4aSelected: {},
+      r4bSelected: {},
+      r4cSelected: {},
+      r4eCompleted: false,
+      r5Resolved: {}
+    };
+
+    // ==========================================
+    // DATOS DEL ESCAPE ROOM
+    // ==========================================
+
+    const r1aData = [
+      { id: 'maquina', label: 'Máquina de entrenamiento caída', answer: 'Posible riesgo' },
+      { id: 'suelo', label: 'Suelo mojado', answer: 'Riesgo' },
+      { id: 'testigo', label: 'Testigo que solicita ayuda', answer: 'Recurso' },
+      { id: 'inconsciente', label: 'Paciente inconsciente', answer: 'Signo de alarma' },
+      { id: 'cables', label: 'Cables eléctricos sueltos', answer: 'Riesgo' },
+      { id: 'zona', label: 'Zona despejada y segura', answer: 'Condición favorable' }
+    ];
+    const r1aCategories = ['Posible riesgo', 'Riesgo', 'Recurso', 'Signo de alarma', 'Condición favorable'];
+
+    const r1bData = [
+      { id: 'c1', text: 'Paciente consciente que responde cuando se le habla.', isPCR: false },
+      { id: 'c2', text: 'Paciente inconsciente que presenta respiración normal.', isPCR: false },
+      { id: 'c3', text: 'Paciente inconsciente que presenta respiraciones aisladas, lentas e irregulares (respiración agónica).', isPCR: true },
+      { id: 'c4', text: 'Paciente inconsciente que no presenta respiración.', isPCR: true }
+    ];
+
+    const r1qOptions = [
+      { value: 'a', text: 'Dolor en el pecho y sudoración fría' },
+      { value: 'b', text: 'Inconsciencia y ausencia de respiración normal' },
+      { value: 'c', text: 'Mareo intenso y palidez cutánea' },
+      { value: 'd', text: 'Pulso rápido y respiración acelerada' }
+    ];
+
+    const r1cCorrect = [
+      'Comprobar la seguridad del entorno.',
+      'Comprobar si el paciente responde.',
+      'Pedir ayuda.',
+      'Activar el sistema de emergencias (112).',
+      'Valorar la respiración y reconocer si es normal o anormal.',
+      'Iniciar las maniobras de RCP cuando se reconoce la parada.'
+    ];
+    let r1cOrder = [
+      r1cCorrect[2], r1cCorrect[0], r1cCorrect[4], r1cCorrect[1], r1cCorrect[5], r1cCorrect[3]
+    ];
+
+    const r2aCorrect = [
+      'Reconocimiento precoz de la parada cardiorrespiratoria.',
+      'Activación del sistema de emergencias.',
+      'RCP precoz y de calidad.',
+      'Desfibrilación precoz.',
+      'Atención avanzada y cuidados posteriores a la parada.'
+    ];
+    let r2aOrder = [
+      r2aCorrect[3], r2aCorrect[0], r2aCorrect[4], r2aCorrect[1], r2aCorrect[2]
+    ];
+
+    const r2cItems = [
+      { text: 'Debemos esperar a que llegue la ambulancia para iniciar la RCP.', answer: 'Falso' },
+      { text: 'La llamada al 112 debe realizarse lo antes posible.', answer: 'Verdadero' },
+      { text: 'Si hay varias personas, podemos repartir las tareas.', answer: 'Verdadero' },
+      { text: 'La persona encargada de buscar el DEA debe abandonar definitivamente la intervención.', answer: 'Falso' },
+      { text: 'La desfibrilación precoz es importante para mejorar la supervivencia.', answer: 'Verdadero' }
+    ];
+
+    const r3ThoraxOptions = [
+      'Clavícula',
+      'Costillas / Parrilla costal',
+      'Esternón',
+      'Punto de compresión (RCP)',
+      'Apéndice xifoides'
+    ];
+    const r3ThoraxItems = [
+      { num: 1, color: 'bg-sky-500 text-white', answer: 'Clavícula' },
+      { num: 2, color: 'bg-sky-500 text-white', answer: 'Costillas / Parrilla costal' },
+      { num: 3, color: 'bg-sky-500 text-white', answer: 'Esternón' },
+      { num: 4, color: 'bg-red-500 text-white', answer: 'Punto de compresión (RCP)' },
+      { num: 5, color: 'bg-amber-500 text-slate-950', answer: 'Apéndice xifoides' }
+    ];
+
+    const r3aItems = [
+      { param: 'Frecuencia', options: ['60-80 compresiones/minuto', '100-120 compresiones/minuto', '140-160 compresiones/minuto'], answer: '100-120 compresiones/minuto' },
+      { param: 'Profundidad', options: ['2-3 cm', '5-6 cm', '8-10 cm'], answer: '5-6 cm' },
+      { param: 'Relación compresión-ventilación', options: ['15:2', '30:2', '10:1'], answer: '30:2' },
+      { param: 'Localización', options: ['Mitad superior del esternón', 'Mitad inferior del esternón', 'Costillas izquierdas'], answer: 'Mitad inferior del esternón' },
+      { param: 'Posición de los brazos', options: ['Flexionados', 'Extendidos', 'Apoyados en las rodillas'], answer: 'Extendidos' },
+      { param: 'Reexpansión torácica', options: ['Parcial', 'Completa', 'Innecesaria'], answer: 'Completa' },
+      { param: 'Interrupciones', options: ['Las mínimas posibles', 'Cada 30 segundos', '1 minuto de pausa'], answer: 'Las mínimas posibles' }
+    ];
+
+    const r3bCases = [
+      {
+        id: 'e1',
+        title: 'Caso 1 · Observa la postura de los brazos',
+        svg: `<div class="relative overflow-hidden rounded-xl border border-slate-700 bg-slate-950">
+          <img src="https://placehold.co/600x340/1e293b/fca5a5?text=FOTO+RCP:+Brazos+Flexionados" onerror="this.src='https://placehold.co/600x340/0f172a/f8fafc?text=Imagen+no+disponible'" alt="Reanimador realizando RCP con los brazos flexionados" class="w-full h-40 object-cover" />
+          <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-slate-950/80 text-[10px] font-bold text-amber-300 border border-amber-500/40">Foto clínica simulada</span>
+        </div>`,
+        error: 'Los brazos doblados reducen la fuerza y aumentan la fatiga.',
+        fix: 'Mantén los brazos rectos y extendidos, usando el peso de tu cuerpo.'
+      },
+      {
+        id: 'e2',
+        title: 'Caso 2 · Observa la colocación de las manos',
+        svg: `<div class="relative overflow-hidden rounded-xl border border-slate-700 bg-slate-950">
+          <img src="https://placehold.co/600x340/1e293b/fca5a5?text=FOTO+RCP:+Manos+sobre+las+Costillas" onerror="this.src='https://placehold.co/600x340/0f172a/f8fafc?text=Imagen+no+disponible'" alt="Manos mal colocadas sobre las costillas durante la RCP" class="w-full h-40 object-cover" />
+          <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-slate-950/80 text-[10px] font-bold text-amber-300 border border-amber-500/40">Foto clínica simulada</span>
+        </div>`,
+        error: 'Riesgo de fracturas costales e ineficacia de la compresión cardíaca.',
+        fix: 'Coloca el talón de la mano en la mitad inferior del esternón.'
+      },
+      {
+        id: 'e3',
+        title: 'Caso 3 · Observa la profundidad de la compresión',
+        svg: `<div class="relative overflow-hidden rounded-xl border border-slate-700 bg-slate-950">
+          <img src="https://placehold.co/600x340/1e293b/fca5a5?text=FOTO+RCP:+Compresiones+Superficiales" onerror="this.src='https://placehold.co/600x340/0f172a/f8fafc?text=Imagen+no+disponible'" alt="Compresiones torácicas demasiado superficiales en RCP" class="w-full h-40 object-cover" />
+          <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-slate-950/80 text-[10px] font-bold text-amber-300 border border-amber-500/40">Foto clínica simulada</span>
+        </div>`,
+        error: 'No se logra generar suficiente presión arterial hacia el cerebro.',
+        fix: 'Hunde el tórax entre 5 y 6 cm en cada compresión.'
+      },
+      {
+        id: 'e4',
+        title: 'Caso 4 · Observa la frecuencia de compresiones',
+        svg: `<div class="relative overflow-hidden rounded-xl border border-slate-700 bg-slate-950">
+          <img src="https://placehold.co/600x340/1e293b/fca5a5?text=VIDEO/FOTO+RCP:+Frecuencia+Muy+Elevada+(165+ppm)" onerror="this.src='https://placehold.co/600x340/0f172a/f8fafc?text=Imagen+no+disponible'" alt="Compresiones de RCP a una frecuencia demasiado elevada" class="w-full h-40 object-cover" />
+          <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-slate-950/80 text-[10px] font-bold text-amber-300 border border-amber-500/40">Foto clínica simulada</span>
+        </div>`,
+        error: 'Impide el correcto llenado del corazón entre compresiones.',
+        fix: 'Mantén un ritmo constante de 100 a 120 compresiones por minuto.'
+      }
+    ];
+
+    const r4aParts = [
+      { part: 'Botón de encendido', answer: 'Activa el DESA e inicia las instrucciones de voz' },
+      { part: 'Pantalla', answer: 'Muestra mensajes visuales y estado del dispositivo' },
+      { part: 'Altavoz', answer: 'Emite las indicaciones de voz paso a paso' },
+      { part: 'Electrodos (parches)', answer: 'Detectan el ritmo cardíaco y transmiten la descarga' },
+      { part: 'Botón de descarga', answer: 'Administra el choque eléctrico cuando está indicado' },
+      { part: 'Batería', answer: 'Suministra energía para analizar y desfibrilar' }
+    ];
+    const r4aOptions = r4aParts.map(p => p.answer);
+
+    const r4bCases = [
+      { s: 'Tórax mojado', a: 'Secar el tórax antes de colocar los electrodos' },
+      { s: 'Abundante vello', a: 'Rasurar las zonas de colocación si impide la adhesión' },
+      { s: 'Embarazo', a: 'Colocación habitual de adulto; no retrasar la descarga' },
+      { s: 'Parche de fentanilo', a: 'Retirar con guantes y limpiar la zona' },
+      { s: 'Marcapasos derecho', a: 'Evitar colocarlo encima; mantener distancia y adaptar posición' },
+      { s: 'DAI implantado', a: 'Evitar colocarlo encima del dispositivo' },
+      { s: 'Cadena metálica', a: 'Retirar o apartar si interfiere' },
+      { s: 'Oxígeno', a: 'Controlar el flujo y mantenerlo alejado del tórax durante la descarga' },
+      { s: 'Electrodos de monitorización', a: 'Retirar o apartar los que interfieran' },
+      { s: 'Cicatriz quirúrgica', a: 'Colocación habitual si es posible' },
+      { s: 'Niño de 5 años', a: 'Electrodos pediátricos; si no hay, utilizar los de adulto' }
+    ];
+    const r4bOptions = r4bCases.map(c => c.a);
+
+    const r4cRhythms = [
+      { name: 'Fibrilación ventricular (FV)', answer: 'Desfibrilable' },
+      { name: 'Taquicardia ventricular sin pulso (TVSP)', answer: 'Desfibrilable' },
+      { name: 'Asistolia', answer: 'No desfibrilable' },
+      { name: 'Actividad eléctrica sin pulso (AESP)', answer: 'No desfibrilable' }
+    ];
+
+    const r4dCorrect = [
+      'Encienda el dispositivo',
+      'Coloque los electrodos',
+      'Analizando el ritmo cardíaco',
+      'No toque al paciente',
+      'Descarga recomendada / no recomendada',
+      'Inicie la RCP'
+    ];
+    let r4dOrder = [
+      r4dCorrect[2], r4dCorrect[0], r4dCorrect[4], r4dCorrect[5], r4dCorrect[1], r4dCorrect[3]
+    ];
+
+    const r5Scenarios = [
+      {
+        title: 'El reanimador se fatiga',
+        options: ['Detener la RCP 2 minutos para descansar', 'Realizar un relevo rápido', 'Bajar el ritmo a 60 ppm'],
+        answer: 'Realizar un relevo rápido'
+      },
+      {
+        title: 'Un testigo intenta tocar al paciente durante el análisis',
+        options: ['Ordenar que nadie lo toque', 'Dejarle que le coja la mano', 'Apagar el DESA'],
+        answer: 'Ordenar que nadie lo toque'
+      },
+      {
+        title: 'El DEA indica que no se recomienda descarga',
+        options: ['Esperar a la ambulancia sin hacer nada', 'Reiniciar inmediatamente la RCP', 'Retirar los electrodos'],
+        answer: 'Reiniciar inmediatamente la RCP'
+      },
+      {
+        title: 'El tórax no se eleva durante las ventilaciones',
+        options: ['Soplar más fuerte sin recolocar la cabeza', 'Revisar la apertura de la vía aérea y la técnica', 'Ignorarlo y no hacer nada'],
+        answer: 'Revisar la apertura de la vía aérea y la técnica'
+      },
+      {
+        title: 'El DEA solicita otra valoración del ritmo',
+        options: ['Seguir sus indicaciones y mantener la seguridad', 'Desconectar el dispositivo', 'Continuar tocando al paciente durante el análisis'],
+        answer: 'Seguir sus indicaciones y mantener la seguridad'
+      },
+      {
+        title: 'Llega el equipo sanitario',
+        options: ['Abandonar el lugar en silencio', 'Facilitar la información y colaborar en el relevo', 'Impedir el paso hasta terminar el ciclo'],
+        answer: 'Facilitar la información y colaborar en el relevo'
+      }
+    ];
+
+    function pickOptions(correct, pool, count = 3) {
+      const selected = [correct];
+      let idx = pool.indexOf(correct);
+      for (let step = 1; selected.length < count && step < pool.length; step++) {
+        const candidate = pool[(idx + step * 2) % pool.length];
+        if (!selected.includes(candidate)) selected.push(candidate);
+      }
+      return selected.sort((a, b) => a.length - b.length);
+    }
+
+    // ==========================================
+    // MODO DOCENTE: RESOLVER TODO
+    // ==========================================
+    function toggleTeacherMode() {
+      state.teacherMode = !state.teacherMode;
+      const banner = document.getElementById('teacher-banner');
+      const btnDesk = document.getElementById('teacher-btn');
+      const btnMob = document.getElementById('teacher-btn-mobile');
+
+      if (state.teacherMode) {
+        banner.classList.remove('hidden');
+        btnDesk.className = 'hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 border border-amber-300 text-xs font-extrabold transition shadow-md';
+        btnDesk.innerHTML = '<span>✓</span> Modo Docente: ON';
+        btnMob.className = 'px-2.5 py-2 rounded-lg bg-amber-500 text-slate-950 border border-amber-300 text-xs font-extrabold';
+
+        solveAllForTeacher();
+        showToast('Modo Docente activado: todas las respuestas marcadas.', 'warning');
+      } else {
+        banner.classList.add('hidden');
+        btnDesk.className = 'hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 text-xs font-bold transition';
+        btnDesk.innerHTML = '<span>🎓</span> Modo Docente';
+        btnMob.className = 'px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 text-xs font-bold';
+
+        resetAll();
+      }
+    }
+
+    function solveAllForTeacher() {
+      state.completedRooms = { 1: true, 2: true, 3: true, 4: true, 5: true };
+      state.codes = { 1: 1, 2: 1, 3: 2 };
+      state.desaUnlocked = true;
+      updatePassportUI();
+
+      // Estancia 1
+      r1aData.forEach(item => { state.r1aSelected[item.id] = item.answer; });
+      document.getElementById('r1a-justification').value = 'Se deben retirar los cables eléctricos sueltos, secar el suelo mojado y apartar la máquina caída para evitar electrocuciones o caídas antes de acercarnos al paciente. El testigo puede ayudar a despejar la zona y avisar al 112.';
+      state.r1bSelected = new Set(r1bData.filter(x => x.isPCR).map(x => x.id));
+      r1cOrder = [...r1cCorrect];
+      state.r1dCompleted = true;
+      state.r1qSelected = 'b';
+      initRoom1();
+
+      // Estancia 2
+      r2aOrder = [...r2aCorrect];
+      state.r2bCompleted = true;
+      r2cItems.forEach((item, i) => { state.r2cSelected[i] = item.answer; });
+      document.getElementById('r2q-input').value = '112';
+      initRoom2();
+
+      // Estancia 3
+      r3ThoraxItems.forEach(item => { state.r3ThoraxSelected[item.num] = item.answer; });
+      r3aItems.forEach((item, i) => { state.r3aSelected[i] = item.answer; });
+      state.r3bReviewed = new Set(r3bCases.map(c => c.id));
+      r3bCases.forEach(c => {
+        state.r3bVerdicts[c.id] = 'mal';
+        state.r3bReasons[c.id] = `${c.error} ${c.fix}`;
+      });
+      state.r3dCompleted = true;
+      initRoom3();
+
+      // Estancia 4
+      document.getElementById('desa-lock-screen').classList.add('hidden');
+      document.getElementById('desa-content').classList.remove('hidden');
+      document.getElementById('desa-code-input').value = '112';
+      r4aParts.forEach((item, i) => { state.r4aSelected[i] = item.answer; });
+      r4bCases.forEach((item, i) => { state.r4bSelected[i] = item.a; });
+      r4cRhythms.forEach((item, i) => { state.r4cSelected[i] = item.answer; });
+      r4dOrder = [...r4dCorrect];
+      state.r4eCompleted = true;
+      initRoom4();
+
+      // Estancia 5
+      r5Scenarios.forEach((_, idx) => { state.r5Resolved[idx] = true; });
+      renderR5();
+
+      renderNav();
+      if (state.currentScreen === 0) navigateTo(1);
+    }
+
+    // ==========================================
+    // UTILIDADES UI: TOAST, MODAL, NAVEGACIÓN
+    // ==========================================
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-600 border-emerald-400 text-white',
+        error: 'bg-red-600 border-red-400 text-white',
+        warning: 'bg-amber-500 border-amber-300 text-slate-950',
+        info: 'bg-slate-800 border-slate-600 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto border rounded-xl px-4 py-3 text-sm font-semibold shadow-2xl animate-pop ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.3s';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function showModal({ title, text, icon = '✓', iconClass = 'bg-emerald-500/20 text-emerald-400', code = null, btnText = 'Continuar', onConfirm = null }) {
+      const overlay = document.getElementById('modal-overlay');
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-text').textContent = text;
+      const iconEl = document.getElementById('modal-icon');
+      iconEl.textContent = icon;
+      iconEl.className = `w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center text-3xl ${iconClass}`;
+      const badge = document.getElementById('modal-code-badge');
+      if (code !== null) {
+        badge.textContent = `CÓDIGO OBTENIDO: ${code}`;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+      const btn = document.getElementById('modal-btn');
+      btn.textContent = btnText;
+      btn.onclick = () => {
+        overlay.classList.add('hidden');
+        overlay.classList.remove('flex');
+        if (onConfirm) onConfirm();
+      };
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+    }
+
+    function showHint(room) {
+      const hints = {
+        1: 'Revisa los riesgos eléctricos y físicos, justifica cómo asegurar la escena y recuerda realizar la simulación 1D con el profesor. Los dos signos de PCR son inconsciencia y ausencia de respiración normal.',
+        2: 'Primero se reconoce la parada y luego se activa el 112. Todos los miembros del equipo deben realizar la llamada ficticia al 112 en la Prueba 2B.',
+        3: 'Identifica primero las partes del tórax: 1-Clavícula, 2-Costillas, 3-Esternón, 4-Punto de compresión, 5-Apéndice xifoides. Ritmo RCP: 100-120 ppm, 5-6 cm, 30:2.',
+        4: 'El código de la caja DESA es la unión de los 3 dígitos obtenidos: 1-1-2. Los ritmos desfibrilables son FV y TVSP.',
+        5: 'La seguridad de todos y minimizar las interrupciones de la RCP son la máxima prioridad.'
+      };
+      showModal({
+        title: `Pista · Estancia ${room}`,
+        text: hints[room],
+        icon: '💡',
+        iconClass: 'bg-amber-500/20 text-amber-300',
+        btnText: 'Entendido'
+      });
+    }
+
+    function updatePassportUI() {
+      [1, 2, 3].forEach(slot => {
+        const el = document.getElementById(`code-slot-${slot}`);
+        if (state.codes[slot] !== null) {
+          el.textContent = state.codes[slot];
+          el.className = 'w-7 h-8 rounded-md bg-amber-500/20 border border-amber-400 flex items-center justify-center font-black text-base text-amber-300 animate-pop';
+        } else {
+          el.textContent = '?';
+          el.className = 'w-7 h-8 rounded-md bg-slate-900 border border-slate-600 flex items-center justify-center font-black text-base text-slate-500';
+        }
+      });
+    }
+
+    function renderNav() {
+      const nav = document.getElementById('nav-steps');
+      const labels = ['Inicio', '1. Valoración', '2. Cadena 112', '3. RCP', '4. DESA', '5. Escena Final'];
+      nav.innerHTML = labels.map((label, idx) => {
+        const isCurrent = state.currentScreen === idx;
+        const isDone = idx > 0 && state.completedRooms[idx];
+        let cls = 'px-3 py-1.5 rounded-lg text-xs font-bold border transition whitespace-nowrap flex items-center gap-1.5 ';
+        if (isCurrent) {
+          cls += 'bg-red-600 border-red-400 text-white shadow-md';
+        } else if (isDone) {
+          cls += 'bg-emerald-600/20 border-emerald-500/50 text-emerald-300 hover:bg-emerald-600/30';
+        } else {
+          cls += 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700';
+        }
+        const icon = isDone ? '✓' : '';
+        return `<button onclick="navigateTo(${idx})" class="${cls}">${icon} ${label}</button>`;
+      }).join('');
+    }
+
+    function navigateTo(screenIdx) {
+      state.currentScreen = screenIdx;
+      for (let i = 0; i <= 6; i++) {
+        const sec = document.getElementById(`screen-${i}`);
+        if (sec) sec.classList.toggle('hidden', i !== screenIdx);
+      }
+      renderNav();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function confirmReset() {
+      showModal({
+        title: '¿Reiniciar Escape Room?',
+        text: 'Se borrarán las respuestas seleccionadas y el Pasaporte de Emergencia volverá a empezar.',
+        icon: '↺',
+        iconClass: 'bg-red-500/20 text-red-400',
+        btnText: 'Sí, reiniciar todo',
+        onConfirm: resetAll
+      });
+    }
+
+    function resetAll() {
+      if (state.metronomeInterval) toggleMetronome();
+      state.teacherMode = false;
+      document.getElementById('teacher-banner').classList.add('hidden');
+      document.getElementById('teacher-btn').className = 'hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 text-xs font-bold transition';
+      document.getElementById('teacher-btn').innerHTML = '<span>🎓</span> Modo Docente';
+      document.getElementById('teacher-btn-mobile').className = 'px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 text-xs font-bold';
+
+      state.currentScreen = 0;
+      state.unlockedRooms = [true, true, true, true, true, true];
+      state.completedRooms = { 1: false, 2: false, 3: false, 4: false, 5: false };
+      state.codes = { 1: null, 2: null, 3: null };
+      state.desaUnlocked = false;
+      state.r1aSelected = {};
+      state.r1bSelected.clear();
+      state.r1dCompleted = false;
+      state.r1qSelected = null;
+      state.r2bCompleted = false;
+      state.r2cSelected = {};
+      state.r3ThoraxSelected = {};
+      state.r3aSelected = {};
+      state.r3bReviewed.clear();
+      state.r3bVerdicts = {};
+      state.r3bReasons = {};
+      state.r3dCompleted = false;
+      state.r4aSelected = {};
+      state.r4bSelected = {};
+      state.r4cSelected = {};
+      state.r4eCompleted = false;
+      state.r5Resolved = {};
+
+      r1cOrder = [r1cCorrect[2], r1cCorrect[0], r1cCorrect[4], r1cCorrect[1], r1cCorrect[5], r1cCorrect[3]];
+      r2aOrder = [r2aCorrect[3], r2aCorrect[0], r2aCorrect[4], r2aCorrect[1], r2aCorrect[2]];
+      r4dOrder = [r4dCorrect[2], r4dCorrect[0], r4dCorrect[4], r4dCorrect[5], r4dCorrect[1], r4dCorrect[3]];
+
+      document.getElementById('r1a-justification').value = '';
+      document.getElementById('desa-lock-screen').classList.remove('hidden');
+      document.getElementById('desa-content').classList.add('hidden');
+      document.getElementById('desa-code-input').value = '';
+      document.getElementById('r2q-input').value = '';
+      updatePassportUI();
+      initAllRooms();
+      navigateTo(0);
+      showToast('Escape Room reiniciado.', 'info');
+    }
+
+    // ==========================================
+    // RENDERIZADO MODERNO DE PRUEBAS
+    // ==========================================
+
+    function renderSortableList(containerId, arr, moveFnName) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = arr.map((item, idx) => `
+        <div class="group flex items-center justify-between gap-3 bg-slate-900/80 hover:bg-slate-900 border border-slate-700/80 hover:border-slate-500 rounded-2xl px-4 py-3 transition">
+          <div class="flex items-center gap-3.5">
+            <span class="w-8 h-8 rounded-xl bg-slate-800 border border-slate-700 text-red-400 font-black text-xs flex items-center justify-center shrink-0 shadow-inner">${idx + 1}</span>
+            <span class="text-sm text-slate-100 font-medium leading-snug">${item}</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="${moveFnName}(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-red-600/20 hover:text-red-300 border border-slate-700 disabled:opacity-25 text-slate-200 text-xs font-bold transition">▲</button>
+            <button onclick="${moveFnName}(${idx}, 1)" ${idx === arr.length - 1 ? 'disabled' : ''} class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-red-600/20 hover:text-red-300 border border-slate-700 disabled:opacity-25 text-slate-200 text-xs font-bold transition">▼</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function moveItem(arr, idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= arr.length) return;
+      [arr[idx], arr[target]] = [arr[target], arr[idx]];
+    }
+
+    function moveR1C(idx, dir) { moveItem(r1cOrder, idx, dir); renderSortableList('r1c-container', r1cOrder, 'moveR1C'); }
+    function moveR2A(idx, dir) { moveItem(r2aOrder, idx, dir); renderSortableList('r2a-container', r2aOrder, 'moveR2A'); }
+    function moveR4D(idx, dir) { moveItem(r4dOrder, idx, dir); renderSortableList('r4d-container', r4dOrder, 'moveR4D'); }
+
+    // --- ESTANCIA 1 ---
+    function initRoom1() {
+      renderR1A();
+      renderR1B();
+      renderSortableList('r1c-container', r1cOrder, 'moveR1C');
+      renderR1D();
+      renderR1Q();
+    }
+
+    function renderR1A() {
+      document.getElementById('r1a-container').innerHTML = r1aData.map(item => `
+        <div class="bg-slate-900/70 border border-slate-700/80 rounded-2xl p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-sm font-bold text-white">${item.label}</span>
+            ${state.r1aSelected[item.id] ? `<span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-500/30">${state.r1aSelected[item.id]}</span>` : ''}
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${r1aCategories.map(cat => {
+              const active = state.r1aSelected[item.id] === cat;
+              return `<button onclick="selectR1A('${item.id}', '${cat}')" class="choice-pill px-3 py-1.5 rounded-full text-xs font-semibold border ${
+                active
+                  ? 'bg-red-600 border-red-400 text-white shadow-md shadow-red-900/40'
+                  : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:border-slate-500 hover:text-white'
+              }">${active ? '✓ ' : ''}${cat}</button>`;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+    function selectR1A(id, cat) { state.r1aSelected[id] = cat; renderR1A(); }
+
+    function renderR1B() {
+      document.getElementById('r1b-container').innerHTML = r1bData.map(item => {
+        const active = state.r1bSelected.has(item.id);
+        return `
+          <button onclick="toggleR1B('${item.id}')" class="choice-pill text-left p-4 rounded-2xl border flex items-start gap-3.5 ${
+            active
+              ? 'bg-red-600/20 border-red-400 text-white shadow-lg shadow-red-950/40'
+              : 'bg-slate-900/70 border-slate-700 text-slate-300 hover:border-slate-500'
+          }">
+            <span class="w-6 h-6 mt-0.5 rounded-lg flex items-center justify-center border shrink-0 text-xs font-black transition ${
+              active ? 'bg-red-500 border-red-300 text-white' : 'bg-slate-800 border-slate-600'
+            }">${active ? '✓' : ''}</span>
+            <span class="text-sm font-medium leading-snug">${item.text}</span>
+          </button>
+        `;
+      }).join('');
+    }
+    function toggleR1B(id) {
+      if (state.r1bSelected.has(id)) state.r1bSelected.delete(id);
+      else state.r1bSelected.add(id);
+      renderR1B();
+    }
+
+    function renderR1D() {
+      const badge = document.getElementById('r1d-badge');
+      const btn = document.getElementById('r1d-toggle-btn');
+      const icon = document.getElementById('r1d-check-icon');
+      if (state.r1dCompleted) {
+        badge.textContent = '✓ Completada';
+        badge.className = 'self-start sm:self-auto px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        btn.className = 'choice-pill w-full sm:w-auto px-5 py-3 rounded-xl bg-emerald-600/20 border border-emerald-400 text-emerald-200 font-bold text-sm flex items-center justify-center gap-2.5';
+        icon.textContent = '✓';
+        icon.className = 'w-5 h-5 rounded-md bg-emerald-500 border border-emerald-300 text-slate-950 flex items-center justify-center text-xs font-black';
+      } else {
+        badge.textContent = 'Pendiente';
+        badge.className = 'self-start sm:self-auto px-3 py-1 rounded-full text-xs font-bold bg-slate-900 text-slate-400 border border-slate-700';
+        btn.className = 'choice-pill w-full sm:w-auto px-5 py-3 rounded-xl bg-slate-900 hover:bg-indigo-600/30 border border-indigo-400/50 text-indigo-200 font-bold text-sm flex items-center justify-center gap-2.5';
+        icon.textContent = '';
+        icon.className = 'w-5 h-5 rounded-md border border-indigo-400 flex items-center justify-center text-xs font-black';
+      }
+    }
+    function toggleR1D() {
+      state.r1dCompleted = !state.r1dCompleted;
+      renderR1D();
+    }
+
+    function renderR1Q() {
+      document.getElementById('r1q-container').innerHTML = r1qOptions.map(opt => {
+        const active = state.r1qSelected === opt.value;
+        return `
+          <button onclick="selectR1Q('${opt.value}')" class="choice-pill text-left p-4 rounded-2xl border flex items-center gap-3.5 ${
+            active
+              ? 'bg-red-600/20 border-red-400 text-white shadow-md'
+              : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:border-red-400/60'
+          }">
+            <span class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+              active ? 'border-red-400 bg-red-500' : 'border-slate-500'
+            }">${active ? '<span class="w-2 h-2 rounded-full bg-white"></span>' : ''}</span>
+            <span class="text-sm font-medium">${opt.text}</span>
+          </button>
+        `;
+      }).join('');
+    }
+    function selectR1Q(val) { state.r1qSelected = val; renderR1Q(); }
+
+    // --- ESTANCIA 2 ---
+    function initRoom2() {
+      renderSortableList('r2a-container', r2aOrder, 'moveR2A');
+      renderR2BCompleted();
+      renderR2C();
+    }
+
+    function renderR2BCompleted() {
+      const badge = document.getElementById('r2b-badge');
+      const btn = document.getElementById('r2b-toggle-btn');
+      const icon = document.getElementById('r2b-check-icon');
+      if (state.r2bCompleted) {
+        badge.textContent = '✓ Completada';
+        badge.className = 'self-start sm:self-auto px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        btn.className = 'choice-pill w-full sm:w-auto px-5 py-3 rounded-xl bg-emerald-600/20 border border-emerald-400 text-emerald-200 font-bold text-sm flex items-center justify-center gap-2.5';
+        icon.textContent = '✓';
+        icon.className = 'w-5 h-5 rounded-md bg-emerald-500 border border-emerald-300 text-slate-950 flex items-center justify-center text-xs font-black';
+      } else {
+        badge.textContent = 'Pendiente';
+        badge.className = 'self-start sm:self-auto px-3 py-1 rounded-full text-xs font-bold bg-slate-900 text-slate-400 border border-slate-700';
+        btn.className = 'choice-pill w-full sm:w-auto px-5 py-3 rounded-xl bg-slate-900 hover:bg-emerald-600/30 border border-emerald-400/50 text-emerald-200 font-bold text-sm flex items-center justify-center gap-2.5';
+        icon.textContent = '';
+        icon.className = 'w-5 h-5 rounded-md border border-emerald-400 flex items-center justify-center text-xs font-black';
+      }
+    }
+    function toggleR2BCompleted() {
+      state.r2bCompleted = !state.r2bCompleted;
+      renderR2BCompleted();
+    }
+
+    function renderR2C() {
+      document.getElementById('r2c-container').innerHTML = r2cItems.map((item, i) => {
+        const sel = state.r2cSelected[i];
+        return `
+          <div class="bg-slate-900/70 border border-slate-700/80 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <span class="text-sm text-slate-100 font-medium leading-snug">${item.text}</span>
+            <div class="inline-flex bg-slate-950/70 p-1 rounded-xl border border-slate-700 shrink-0 self-start sm:self-auto">
+              <button onclick="selectR2C(${i}, 'Verdadero')" class="choice-pill px-4 py-1.5 rounded-lg text-xs font-extrabold ${
+                sel === 'Verdadero'
+                  ? 'bg-emerald-500 text-slate-950 shadow-sm'
+                  : 'text-slate-400 hover:text-emerald-300'
+              }">Verdadero</button>
+              <button onclick="selectR2C(${i}, 'Falso')" class="choice-pill px-4 py-1.5 rounded-lg text-xs font-extrabold ${
+                sel === 'Falso'
+                  ? 'bg-red-500 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-red-300'
+              }">Falso</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+    function selectR2C(i, val) { state.r2cSelected[i] = val; renderR2C(); }
+
+    // --- ESTANCIA 3 ---
+    function initRoom3() {
+      renderR3Thorax();
+      renderR3A();
+      renderR3B();
+      renderR3D();
+    }
+
+    function renderR3D() {
+      const badge = document.getElementById('r3d-badge');
+      const btn = document.getElementById('r3d-toggle-btn');
+      const icon = document.getElementById('r3d-check-icon');
+      if (state.r3dCompleted) {
+        badge.textContent = '✓ 3er dígito desbloqueado: 2';
+        badge.className = 'self-start sm:self-auto px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        btn.className = 'choice-pill w-full sm:w-auto px-5 py-3 rounded-xl bg-emerald-600/20 border border-emerald-400 text-emerald-200 font-bold text-sm flex items-center justify-center gap-2.5';
+        icon.textContent = '✓';
+        icon.className = 'w-5 h-5 rounded-md bg-emerald-500 border border-emerald-300 text-slate-950 flex items-center justify-center text-xs font-black';
+      } else {
+        badge.textContent = 'Pendiente';
+        badge.className = 'self-start sm:self-auto px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-400 border border-slate-700';
+        btn.className = 'choice-pill w-full sm:w-auto px-5 py-3 rounded-xl bg-slate-800 hover:bg-red-600/20 border border-red-400/50 text-red-200 font-bold text-sm flex items-center justify-center gap-2.5';
+        icon.textContent = '';
+        icon.className = 'w-5 h-5 rounded-md border border-red-400 flex items-center justify-center text-xs font-black';
+      }
+    }
+    function toggleR3D() {
+      state.r3dCompleted = !state.r3dCompleted;
+      if (state.r3dCompleted) {
+        state.codes[3] = 2;
+        showToast('¡Prueba 3D superada! 3er dígito desbloqueado: 2', 'success');
+      } else if (!state.completedRooms[3]) {
+        state.codes[3] = null;
+      }
+      updatePassportUI();
+      renderR3D();
+    }
+
+    function renderR3Thorax() {
+      document.getElementById('r3-thorax-container').innerHTML = r3ThoraxItems.map(item => `
+        <div class="flex items-center gap-3 bg-slate-900/70 border border-slate-700/80 rounded-xl p-2.5">
+          <span class="w-8 h-8 rounded-full ${item.color} font-black text-sm flex items-center justify-center shrink-0 shadow">
+            ${item.num}
+          </span>
+          <select onchange="selectR3Thorax(${item.num}, this.value)" class="flex-1 bg-slate-950 border border-slate-600 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-sky-400">
+            <option value="">-- Selecciona la parte ${item.num} --</option>
+            ${r3ThoraxOptions.map(opt => `<option value="${opt}" ${state.r3ThoraxSelected[item.num] === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+          </select>
+        </div>
+      `).join('');
+    }
+    function selectR3Thorax(num, val) { state.r3ThoraxSelected[num] = val; }
+
+    function renderR3A() {
+      document.getElementById('r3a-container').innerHTML = r3aItems.map((item, i) => `
+        <div class="bg-slate-900/70 border border-slate-700/80 rounded-2xl p-4 flex flex-col gap-3">
+          <span class="text-sm font-bold text-white">${item.param}</span>
+          <div class="flex flex-wrap gap-1.5">
+            ${item.options.map(opt => {
+              const active = state.r3aSelected[i] === opt;
+              return `<button onclick="selectR3A(${i}, '${opt}')" class="choice-pill px-3 py-2 rounded-xl text-xs font-semibold border ${
+                active
+                  ? 'bg-emerald-600 border-emerald-400 text-white shadow-md shadow-emerald-950/40'
+                  : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:border-slate-500 hover:text-white'
+              }">${active ? '✓ ' : ''}${opt}</button>`;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+    function selectR3A(i, opt) { state.r3aSelected[i] = opt; renderR3A(); }
+
+    function renderR3B() {
+      document.getElementById('r3b-container').innerHTML = r3bCases.map(c => {
+        const verdict = state.r3bVerdicts[c.id] || '';
+        const reason = state.r3bReasons[c.id] || '';
+        const isCorrectlyFlagged = verdict === 'mal' && reason.trim().length >= 5;
+        return `
+          <div class="bg-slate-900/70 border rounded-2xl p-4 space-y-3 transition ${isCorrectlyFlagged ? 'border-emerald-500/60' : 'border-slate-700'}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-sm font-bold text-white">${c.title}</span>
+              ${isCorrectlyFlagged ? '<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">✓ Argumentado</span>' : ''}
+            </div>
+            ${c.svg}
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="setR3BVerdict('${c.id}', 'bien')" class="choice-pill py-2 rounded-xl text-xs font-extrabold border ${
+                verdict === 'bien'
+                  ? 'bg-emerald-600 border-emerald-400 text-white'
+                  : 'bg-slate-800 border-slate-700 text-slate-300 hover:border-slate-500'
+              }">✓ Bien realizada</button>
+              <button onclick="setR3BVerdict('${c.id}', 'mal')" class="choice-pill py-2 rounded-xl text-xs font-extrabold border ${
+                verdict === 'mal'
+                  ? 'bg-red-600 border-red-400 text-white'
+                  : 'bg-slate-800 border-slate-700 text-slate-300 hover:border-red-400/60'
+              }">✕ Mal realizada</button>
+            </div>
+            ${verdict === 'mal' ? `
+              <div class="space-y-1.5 animate-pop">
+                <label class="block text-[11px] font-bold text-amber-300">Argumenta por qué está mal realizada:</label>
+                <textarea oninput="setR3BReason('${c.id}', this.value)" rows="2" placeholder="Explica el error observado y cómo corregirlo..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-600 text-slate-100 text-xs focus:outline-none focus:border-amber-400 resize-y">${reason}</textarea>
+                ${state.teacherMode ? `<p class="text-[11px] text-emerald-300"><strong>Solución:</strong> ${c.error} ${c.fix}</p>` : ''}
+              </div>
+            ` : ''}
+            ${verdict === 'bien' ? `<p class="text-[11px] text-red-400 font-semibold">Revisa la imagen con atención: esta técnica presenta un error importante.</p>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+    function setR3BVerdict(id, val) {
+      state.r3bVerdicts[id] = val;
+      if (val === 'mal') state.r3bReviewed.add(id);
+      renderR3B();
+    }
+    function setR3BReason(id, val) {
+      state.r3bReasons[id] = val;
+    }
+    function reviewR3B(id) { state.r3bReviewed.add(id); renderR3B(); }
+
+    // --- ESTANCIA 4 ---
+    function initRoom4() {
+      renderR4A();
+      renderR4B();
+      renderR4C();
+      renderSortableList('r4d-container', r4dOrder, 'moveR4D');
+      renderR4E();
+    }
+
+    function renderR4E() {
+      const badge = document.getElementById('r4e-badge');
+      const btn = document.getElementById('r4e-toggle-btn');
+      const icon = document.getElementById('r4e-check-icon');
+      if (state.r4eCompleted) {
+        badge.textContent = '✓ Completada';
+        badge.className = 'self-start sm:self-auto px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        btn.className = 'choice-pill w-full sm:w-auto px-5 py-3 rounded-xl bg-emerald-600/20 border border-emerald-400 text-emerald-200 font-bold text-sm flex items-center justify-center gap-2.5';
+        icon.textContent = '✓';
+        icon.className = 'w-5 h-5 rounded-md bg-emerald-500 border border-emerald-300 text-slate-950 flex items-center justify-center text-xs font-black';
+      } else {
+        badge.textContent = 'Pendiente';
+        badge.className = 'self-start sm:self-auto px-3 py-1 rounded-full text-xs font-bold bg-slate-900 text-slate-400 border border-slate-700';
+        btn.className = 'choice-pill w-full sm:w-auto px-5 py-3 rounded-xl bg-slate-900 hover:bg-amber-500/20 border border-amber-400/50 text-amber-200 font-bold text-sm flex items-center justify-center gap-2.5';
+        icon.textContent = '';
+        icon.className = 'w-5 h-5 rounded-md border border-amber-400 flex items-center justify-center text-xs font-black';
+      }
+    }
+
+    function toggleR4E() {
+      state.r4eCompleted = !state.r4eCompleted;
+      renderR4E();
+    }
+
+    function renderR4A() {
+      document.getElementById('r4a-container').innerHTML = r4aParts.map((item, i) => {
+        const opts = pickOptions(item.answer, r4aOptions, 3);
+        return `
+          <div class="bg-slate-900/70 border border-slate-700/80 rounded-2xl p-4 flex flex-col gap-2.5">
+            <span class="text-sm font-bold text-amber-300">${item.part}</span>
+            <div class="flex flex-col gap-1.5">
+              ${opts.map(opt => {
+                const active = state.r4aSelected[i] === opt;
+                return `<button onclick="selectR4A(${i}, '${opt.replace(/'/g, "\\'")}')" class="choice-pill text-left px-3 py-2 rounded-xl text-xs font-medium border ${
+                  active
+                    ? 'bg-amber-500/20 border-amber-400 text-amber-100 font-semibold'
+                    : 'bg-slate-800/70 border-slate-700 text-slate-300 hover:border-slate-500 hover:text-white'
+                }">${active ? '✓ ' : ''}${opt}</button>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+    function selectR4A(i, opt) { state.r4aSelected[i] = opt; renderR4A(); }
+
+    function renderR4B() {
+      document.getElementById('r4b-container').innerHTML = r4bCases.map((item, i) => {
+        const opts = pickOptions(item.a, r4bOptions, 3);
+        return `
+          <div class="bg-slate-900/70 border border-slate-700/80 rounded-2xl p-4 flex flex-col gap-2.5">
+            <span class="text-sm font-bold text-white">${item.s}</span>
+            <div class="flex flex-col gap-1.5">
+              ${opts.map(opt => {
+                const active = state.r4bSelected[i] === opt;
+                return `<button onclick="selectR4B(${i}, '${opt.replace(/'/g, "\\'")}')" class="choice-pill text-left px-3 py-2 rounded-xl text-xs font-medium border ${
+                  active
+                    ? 'bg-red-600/25 border-red-400 text-white font-semibold'
+                    : 'bg-slate-800/70 border-slate-700 text-slate-300 hover:border-slate-500 hover:text-white'
+                }">${active ? '✓ ' : ''}${opt}</button>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+    function selectR4B(i, opt) { state.r4bSelected[i] = opt; renderR4B(); }
+
+    function renderR4C() {
+      document.getElementById('r4c-container').innerHTML = r4cRhythms.map((item, i) => {
+        const sel = state.r4cSelected[i];
+        return `
+          <div class="bg-slate-900/70 border border-slate-700/80 rounded-2xl p-4 flex flex-col gap-3">
+            <span class="text-sm font-bold text-white">${item.name}</span>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="selectR4C(${i}, 'Desfibrilable')" class="choice-pill py-2.5 rounded-xl text-xs font-extrabold border ${
+                sel === 'Desfibrilable'
+                  ? 'bg-amber-500 border-amber-300 text-slate-950 shadow-md'
+                  : 'bg-slate-800 border-slate-700 text-slate-300 hover:border-amber-400/60'
+              }">⚡ Desfibrilable</button>
+              <button onclick="selectR4C(${i}, 'No desfibrilable')" class="choice-pill py-2.5 rounded-xl text-xs font-extrabold border ${
+                sel === 'No desfibrilable'
+                  ? 'bg-slate-600 border-slate-400 text-white shadow-md'
+                  : 'bg-slate-800 border-slate-700 text-slate-300 hover:border-slate-400'
+              }">✕ No desfibrilable</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+    function selectR4C(i, val) { state.r4cSelected[i] = val; renderR4C(); }
+
+    // --- ESTANCIA 5 ---
+    function initRoom5() { renderR5(); }
+
+    function renderR5() {
+      const resolvedCount = Object.values(state.r5Resolved).filter(Boolean).length;
+      document.getElementById('r5-progress').textContent = `Resueltos: ${resolvedCount} / ${r5Scenarios.length}`;
+
+      document.getElementById('r5-container').innerHTML = r5Scenarios.map((sc, idx) => {
+        const done = !!state.r5Resolved[idx];
+        return `
+          <div class="bg-slate-800/90 border rounded-2xl p-5 shadow-xl transition ${done ? 'border-emerald-500/60' : 'border-slate-700'}">
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <span class="text-xs font-bold uppercase tracking-wider ${done ? 'text-emerald-400' : 'text-amber-400'}">Imprevisto ${idx + 1}</span>
+              ${done ? '<span class="text-xs font-bold bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full">✓ Resuelto</span>' : ''}
+            </div>
+            <h4 class="text-base font-bold text-white mb-3">${sc.title}</h4>
+            <div class="space-y-2">
+              ${sc.options.map(opt => {
+                const isRight = opt === sc.answer;
+                return `
+                  <button onclick="answerR5(${idx}, '${opt.replace(/'/g, "\\'")}')" ${done ? 'disabled' : ''} class="choice-pill w-full text-left px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium border ${
+                    done && isRight
+                      ? 'bg-emerald-600/20 border-emerald-400 text-emerald-200 font-semibold'
+                      : 'bg-slate-900/70 border-slate-700 text-slate-300 hover:border-red-400 hover:text-white'
+                  }">${done && isRight ? '✓ ' : ''}${opt}</button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function answerR5(idx, opt) {
+      if (opt === r5Scenarios[idx].answer) {
+        state.r5Resolved[idx] = true;
+        showToast('¡Actuación correcta!', 'success');
+        renderR5();
+      } else {
+        showToast('Actuación incorrecta. Revisa la prioridad de seguridad y RCP.', 'error');
+      }
+    }
+
+    // ==========================================
+    // METRÓNOMO RCP (110 BPM CON WEB AUDIO API)
+    // ==========================================
+    function toggleMetronome() {
+      const btn = document.getElementById('metronome-btn');
+      const visual = document.getElementById('metronome-visual');
+      if (state.metronomeInterval) {
+        clearInterval(state.metronomeInterval);
+        state.metronomeInterval = null;
+        btn.textContent = '▶ Iniciar metrónomo';
+        btn.className = 'w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition shadow-lg';
+      } else {
+        if (!state.audioCtx) state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const playBeep = () => {
+          const osc = state.audioCtx.createOscillator();
+          const gain = state.audioCtx.createGain();
+          osc.frequency.value = 880;
+          gain.gain.value = 0.08;
+          osc.connect(gain);
+          gain.connect(state.audioCtx.destination);
+          osc.start();
+          osc.stop(state.audioCtx.currentTime + 0.05);
+          visual.classList.remove('metronome-beat');
+          void visual.offsetWidth;
+          visual.classList.add('metronome-beat');
+        };
+        playBeep();
+        state.metronomeInterval = setInterval(playBeep, 60000 / 110);
+        btn.textContent = '⏹ Detener metrónomo';
+        btn.className = 'w-full sm:w-auto px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm transition shadow-lg';
+      }
+    }
+
+    // ==========================================
+    // VALIDACIONES DE CADA ESTANCIA
+    // ==========================================
+
+    function checkRoom1() {
+      const ok1a = r1aData.every(item => state.r1aSelected[item.id] === item.answer);
+      if (!ok1a) return showToast('Revisa la clasificación de la Prueba 1A.', 'error');
+
+      const justification = document.getElementById('r1a-justification').value.trim();
+      if (justification.length < 10) {
+        return showToast('Completa el cuadro de texto de justificación al final de la Prueba 1A.', 'warning');
+      }
+
+      const correctIds = r1bData.filter(x => x.isPCR).map(x => x.id);
+      const ok1b = state.r1bSelected.size === 2 && correctIds.every(id => state.r1bSelected.has(id));
+      if (!ok1b) return showToast('En la Prueba 1B debes elegir exactamente las 2 tarjetas de PCR.', 'error');
+
+      const ok1c = r1cOrder.every((txt, i) => txt === r1cCorrect[i]);
+      if (!ok1c) return showToast('El orden de actuación de la Prueba 1C no es correcto.', 'error');
+
+      if (!state.r1dCompleted) {
+        return showToast('Marca la simulación de la Prueba 1D como realizada y validada.', 'warning');
+      }
+
+      if (state.r1qSelected !== 'b') return showToast('Revisa la pregunta final sobre los 2 signos fundamentales de PCR.', 'error');
+
+      state.completedRooms[1] = true;
+      state.codes[1] = 1;
+      updatePassportUI();
+      showModal({
+        title: '¡Estancia 1 superada!',
+        text: 'Has asegurado la escena, reconocido la parada cardiorrespiratoria, completado la simulación inicial y establecido la secuencia correctamente.',
+        code: 1,
+        btnText: 'Ir a la Estancia 2: Cadena 112 →',
+        onConfirm: () => navigateTo(2)
+      });
+    }
+
+    function checkRoom2() {
+      const ok2a = r2aOrder.every((txt, i) => txt === r2aCorrect[i]);
+      if (!ok2a) return showToast('Revisa el orden de los 5 eslabones en la Prueba 2A.', 'error');
+
+      if (!state.r2bCompleted) {
+        return showToast('Confirma que todos los alumnos han realizado la llamada ficticia al 112 (Prueba 2B).', 'warning');
+      }
+
+      const ok2c = r2cItems.every((item, i) => state.r2cSelected[i] === item.answer);
+      if (!ok2c) return showToast('Revisa tus respuestas de Verdadero o Falso en la Prueba 2C.', 'error');
+
+      const q = document.getElementById('r2q-input').value.trim();
+      if (q !== '112') return showToast('Introduce el número de emergencias correcto (112).', 'error');
+
+      state.completedRooms[2] = true;
+      state.codes[2] = 1;
+      updatePassportUI();
+      showModal({
+        title: '¡Estancia 2 superada!',
+        text: 'Excelente activación de la cadena de supervivencia y práctica de llamada al Centro Coordinador 112.',
+        code: 1,
+        btnText: 'Ir a la Estancia 3: RCP →',
+        onConfirm: () => navigateTo(3)
+      });
+    }
+
+    function checkRoom3() {
+      const okThorax = r3ThoraxItems.every(item => state.r3ThoraxSelected[item.num] === item.answer);
+      if (!okThorax) return showToast('Revisa la identificación de las partes del tórax en la prueba previa a 3A.', 'error');
+
+      const ok3a = r3aItems.every((item, i) => state.r3aSelected[i] === item.answer);
+      if (!ok3a) return showToast('Revisa los parámetros de calidad de RCP en la Prueba 3B.', 'error');
+
+      const ok3c = r3bCases.every(c => state.r3bVerdicts[c.id] === 'mal' && (state.r3bReasons[c.id] || '').trim().length >= 5);
+      if (!ok3c) {
+        return showToast('En la Prueba 3C debes marcar los 4 casos como mal realizados y argumentar el porqué en cada uno.', 'warning');
+      }
+
+      if (!state.r3dCompleted) {
+        return showToast('Confirma que todos los alumnos han realizado una RCP correcta en el maniquí (Prueba 3D).', 'warning');
+      }
+
+      if (state.metronomeInterval) toggleMetronome();
+      state.completedRooms[3] = true;
+      state.codes[3] = 2;
+      updatePassportUI();
+      showModal({
+        title: '¡Estancia 3 superada!',
+        text: 'Ya tienes los 3 dígitos del Pasaporte de Emergencia (1-1-2) para abrir la caja del DESA.',
+        code: 2,
+        btnText: 'Ir a la Estancia 4: DESA →',
+        onConfirm: () => navigateTo(4)
+      });
+    }
+
+    function unlockDesa() {
+      const val = document.getElementById('desa-code-input').value.trim();
+      const box = document.getElementById('desa-lock-screen');
+      if (val === '112' || state.teacherMode) {
+        state.desaUnlocked = true;
+        box.classList.add('hidden');
+        document.getElementById('desa-content').classList.remove('hidden');
+        showToast('¡Caja del DESA desbloqueada!', 'success');
+      } else {
+        box.classList.remove('animate-shake');
+        void box.offsetWidth;
+        box.classList.add('animate-shake');
+        showToast('Código incorrecto. Mira tu Pasaporte de Emergencia.', 'error');
+      }
+    }
+
+    function checkRoom4() {
+      const ok4a = r4aParts.every((item, i) => state.r4aSelected[i] === item.answer);
+      if (!ok4a) return showToast('Revisa las partes del DESA en la Prueba 4A.', 'error');
+
+      const ok4b = r4bCases.every((item, i) => state.r4bSelected[i] === item.a);
+      if (!ok4b) return showToast('Revisa los casos especiales de colocación en la Prueba 4B.', 'error');
+
+      const ok4c = r4cRhythms.every((item, i) => state.r4cSelected[i] === item.answer);
+      if (!ok4c) return showToast('Revisa la clasificación de ritmos cardíacos en la Prueba 4C.', 'error');
+
+      const ok4d = r4dOrder.every((txt, i) => txt === r4dCorrect[i]);
+      if (!ok4d) return showToast('Revisa el orden de los mensajes de voz del DESA en la Prueba 4D.', 'error');
+
+      if (!state.r4eCompleted) {
+        return showToast('Confirma que todos los alumnos han realizado la simulación individual del DESA (Prueba 4E).', 'warning');
+      }
+
+      state.completedRooms[4] = true;
+      showModal({
+        title: '¡Estancia 4 superada!',
+        text: 'Dominas el uso seguro del DESA, las situaciones especiales y la identificación de ritmos desfibrilables.',
+        icon: '⚡',
+        iconClass: 'bg-amber-500/20 text-amber-300',
+        btnText: 'Ir a la Estancia 5: Escena Final →',
+        onConfirm: () => navigateTo(5)
+      });
+    }
+
+    function checkRoom5() {
+      const count = Object.values(state.r5Resolved).filter(Boolean).length;
+      if (count < r5Scenarios.length) {
+        return showToast(`Te faltan ${r5Scenarios.length - count} imprevistos por resolver.`, 'warning');
+      }
+      state.completedRooms[5] = true;
+      renderNav();
+      navigateTo(6);
+    }
+
+    function initAllRooms() {
+      initRoom1();
+      initRoom2();
+      initRoom3();
+      initRoom4();
+      initRoom5();
+    }
+
+    // Inicialización al cargar la página
+    window.onload = () => {
+      initAllRooms();
+      updatePassportUI();
+      renderNav();
+    };
+  </script>
+</body>
+</html>
