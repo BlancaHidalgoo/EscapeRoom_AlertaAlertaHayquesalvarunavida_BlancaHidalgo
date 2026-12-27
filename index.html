@@ -542,7 +542,7 @@
       <!-- Prueba 3B -->
       <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5 sm:p-6 shadow-xl">
         <h3 class="text-lg font-bold text-white mb-1">Prueba 3C · Detección de errores en la RCP</h3>
-        <p class="text-sm text-slate-400 mb-4">Observa las imágenes de RCP e indica si está <strong>bien realizada</strong> o <strong>mal realizada</strong>. En caso negativo, deberán argumentar el por qué:</p>
+        <p class="text-sm text-slate-400 mb-4">Observa los vídeos de RCP e indica si está <strong>bien realizada</strong> o <strong>mal realizada</strong>. En caso negativo, deberán argumentar el por qué:</p>
         <div id="r3b-container" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
       </div>
 
@@ -852,8 +852,9 @@
         id: 'e1',
         title: 'Caso 1 · Observa la postura de los brazos',
         svg: `<div class="relative overflow-hidden rounded-xl border border-slate-700 bg-slate-950">
-          <img src="https://placehold.co/600x340/1e293b/fca5a5?text=FOTO+RCP:+Brazos+Flexionados" onerror="this.src='https://placehold.co/600x340/0f172a/f8fafc?text=Imagen+no+disponible'" alt="Reanimador realizando RCP con los brazos flexionados" class="w-full h-40 object-cover" />
-          <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-slate-950/80 text-[10px] font-bold text-amber-300 border border-amber-500/40">Foto clínica simulada</span>
+          <video src="video1.mp4" controls loop muted playsinline preload="metadata" class="w-full h-44 object-cover bg-black">
+            Tu navegador no soporta la reproducción de vídeo.
+          </video>
         </div>`,
         error: 'Los brazos doblados reducen la fuerza y aumentan la fatiga.',
         fix: 'Mantén los brazos rectos y extendidos, usando el peso de tu cuerpo.'
@@ -862,8 +863,9 @@
         id: 'e2',
         title: 'Caso 2 · Observa la colocación de las manos',
         svg: `<div class="relative overflow-hidden rounded-xl border border-slate-700 bg-slate-950">
-          <img src="https://placehold.co/600x340/1e293b/fca5a5?text=FOTO+RCP:+Manos+sobre+las+Costillas" onerror="this.src='https://placehold.co/600x340/0f172a/f8fafc?text=Imagen+no+disponible'" alt="Manos mal colocadas sobre las costillas durante la RCP" class="w-full h-40 object-cover" />
-          <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-slate-950/80 text-[10px] font-bold text-amber-300 border border-amber-500/40">Foto clínica simulada</span>
+          <video src="video2.mp4" controls loop muted playsinline preload="metadata" class="w-full h-44 object-cover bg-black">
+            Tu navegador no soporta la reproducción de vídeo.
+          </video>
         </div>`,
         error: 'Riesgo de fracturas costales e ineficacia de la compresión cardíaca.',
         fix: 'Coloca el talón de la mano en la mitad inferior del esternón.'
@@ -872,8 +874,9 @@
         id: 'e3',
         title: 'Caso 3 · Observa la profundidad de la compresión',
         svg: `<div class="relative overflow-hidden rounded-xl border border-slate-700 bg-slate-950">
-          <img src="https://placehold.co/600x340/1e293b/fca5a5?text=FOTO+RCP:+Compresiones+Superficiales" onerror="this.src='https://placehold.co/600x340/0f172a/f8fafc?text=Imagen+no+disponible'" alt="Compresiones torácicas demasiado superficiales en RCP" class="w-full h-40 object-cover" />
-          <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-slate-950/80 text-[10px] font-bold text-amber-300 border border-amber-500/40">Foto clínica simulada</span>
+          <video src="video3.mp4" controls loop muted playsinline preload="metadata" class="w-full h-44 object-cover bg-black">
+            Tu navegador no soporta la reproducción de vídeo.
+          </video>
         </div>`,
         error: 'No se logra generar suficiente presión arterial hacia el cerebro.',
         fix: 'Hunde el tórax entre 5 y 6 cm en cada compresión.'
@@ -882,8 +885,9 @@
         id: 'e4',
         title: 'Caso 4 · Observa la frecuencia de compresiones',
         svg: `<div class="relative overflow-hidden rounded-xl border border-slate-700 bg-slate-950">
-          <img src="https://placehold.co/600x340/1e293b/fca5a5?text=VIDEO/FOTO+RCP:+Frecuencia+Muy+Elevada+(165+ppm)" onerror="this.src='https://placehold.co/600x340/0f172a/f8fafc?text=Imagen+no+disponible'" alt="Compresiones de RCP a una frecuencia demasiado elevada" class="w-full h-40 object-cover" />
-          <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-slate-950/80 text-[10px] font-bold text-amber-300 border border-amber-500/40">Foto clínica simulada</span>
+          <video src="video4.mp4" controls loop muted playsinline preload="metadata" class="w-full h-44 object-cover bg-black">
+            Tu navegador no soporta la reproducción de vídeo.
+          </video>
         </div>`,
         error: 'Impide el correcto llenado del corazón entre compresiones.',
         fix: 'Mantén un ritmo constante de 100 a 120 compresiones por minuto.'
